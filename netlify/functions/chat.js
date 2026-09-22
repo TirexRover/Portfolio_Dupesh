@@ -25,20 +25,22 @@ exports.handler = async (event) => {
     };
   }
 
-  // Check if AI API key is configured
-  if (!process.env.AI_API_KEY) {
-    console.error('AI_API_KEY environment variable is not set');
+  const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.AI_API_KEY;
+
+  // Check if Gemini API key is configured
+  if (!geminiApiKey) {
+    console.error('GEMINI_API_KEY or AI_API_KEY environment variable is not set');
     return {
       statusCode: 500,
       headers,
       body: JSON.stringify({ 
-        error: 'Server configuration error: AI_API_KEY not set. Please configure it in Netlify environment variables.' 
+        error: 'Server configuration error: Gemini API key not set. Configure GEMINI_API_KEY or AI_API_KEY in Netlify environment variables.'
       })
     };
   }
 
   // Default model fallback (server-side)
-  const DEFAULT_AI_MODEL = process.env.AI_MODEL || process.env.VITE_AI_API_MODEL || 'nvidia/nemotron-3-nano-30b-a3b';
+  const DEFAULT_AI_MODEL = process.env.GEMINI_MODEL || process.env.AI_MODEL || 'gemini-2.5-flash-lite';
   // Default output token cap: 150 unless overridden by env AI_API_MAX_TOKENS or VITE_AI_API_MAX_TOKENS
   const DEFAULT_MAX_TOKENS = Number(process.env.AI_API_MAX_TOKENS || process.env.VITE_AI_API_MAX_TOKENS || 600);
 
@@ -72,20 +74,31 @@ exports.handler = async (event) => {
       requestBody.max_tokens = requestedMax;
     }
 
-    // Get the site URL from Netlify context or use a fallback
-    const siteUrl = process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://your-site.netlify.app';
-    // Use OpenRouter API endpoint (supports the model we're using)
-    const apiUrl = process.env.AI_API_URL || 'https://openrouter.ai/api/v1/chat/completions';
+    const systemMessage = requestBody.messages.find((message) => message.role === 'system');
+    const contents = requestBody.messages
+      .filter((message) => message.role !== 'system')
+      .map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(message.content ?? '') }]
+      }));
+    const geminiRequest = {
+      contents,
+      ...(systemMessage
+        ? { systemInstruction: { parts: [{ text: String(systemMessage.content ?? '') }] } }
+        : {}),
+      generationConfig: {
+        maxOutputTokens: requestBody.max_tokens,
+        temperature: requestBody.temperature
+      }
+    };
+    const apiUrl = process.env.GEMINI_API_URL || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DEFAULT_AI_MODEL)}:generateContent`;
     
-    const response = await fetch(apiUrl, {
+    const response = await fetch(`${apiUrl}?key=${encodeURIComponent(geminiApiKey)}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${process.env.AI_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': siteUrl,
-        'X-Title': 'Portfolio Chat Assistant'
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(requestBody)
+      body: JSON.stringify(geminiRequest)
     });
 
     const data = await response.json();
@@ -102,10 +115,16 @@ exports.handler = async (event) => {
       };
     }
 
+    const content = data?.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text || '')
+      .join('')
+      .trim();
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(data)
+      body: JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: content || '' } }]
+      })
     };
   } catch (error) {
     console.error('Function error:', error);

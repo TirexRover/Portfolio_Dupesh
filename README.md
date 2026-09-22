@@ -28,27 +28,27 @@ npm run ingest   # preprocess resume/linkedin + generate seeds
 npm run dev      # start Vite on http://localhost:5173
 ```
 
-Set your AI API key once via env (no runtime prompt):
+Set the Gemini API key on the server environment (no runtime prompt):
 
 ```bash
 ```powershell
-# PowerShell
-$env:VITE_AI_API_KEY="your-api-key"
+# PowerShell development proxy
+$env:GEMINI_API_KEY="your-gemini-api-key"
 npm run dev
 
-You can also set the AI API model to use (defaults to nvidia/nemotron-3-nano-30b-a3b):
+You can also set the Gemini model to use (defaults to gemini-2.5-flash-lite):
 
 ```powershell
-$env:VITE_AI_API_MODEL="nvidia/nemotron-3-nano-30b-a3b"
+$env:GEMINI_MODEL="gemini-2.5-flash-lite"
 ```
 ```
 
-> If you omit the env var, the server proxy won't be able to call the AI API; set `AI_API_KEY` on the server to enable Q&A.
+> Set `GEMINI_API_KEY` in Vercel. The existing `AI_API_KEY` variable is also accepted as a backward-compatible name for the Gemini key.
 
-Or drop the key into a `.env.local` file (not checked in):
+Or drop the server key into a `.env.local` file (not checked in):
 
 ```
-VITE_AI_API_KEY=sk-or-...
+GEMINI_API_KEY=your-gemini-api-key
 ``` 
 
 ## 🌐 Deploying to Netlify
@@ -57,14 +57,14 @@ This app is designed to deploy seamlessly to Netlify with built-in serverless fu
 
 ### Required Configuration
 
-**CRITICAL**: You must set the `AI_API_KEY` environment variable in Netlify for the chat to work:
+**CRITICAL**: You must set the `GEMINI_API_KEY` environment variable in Netlify for the chat to work:
 
 1. Go to your Netlify site dashboard
 2. Navigate to **Site settings** → **Environment variables**
 3. Click **Add a variable**
 4. Set:
-   - **Key**: `AI_API_KEY`
-   - **Value**: Your AI provider key (starts with `sk-or-v1-...` or similar)
+   - **Key**: `GEMINI_API_KEY`
+   - **Value**: Your Google Gemini API key
    - **Scopes**: Deploy contexts (Production, Deploy Previews, Branch deploys)
 5. Click **Save**
 6. **Redeploy your site** for the environment variable to take effect

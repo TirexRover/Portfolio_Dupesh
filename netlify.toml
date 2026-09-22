@@ -5,7 +5,7 @@
 
 # Environment variables should be set in Netlify dashboard:
 # Site settings → Environment variables → Add variable
-# Key: OPENROUTER_KEY
-# Value: Your OpenRouter API key (sk-or-v1-...)
+# Key: GEMINI_API_KEY
+# Value: Your Google Gemini API key
 #
 # DO NOT commit API keys to git! Use the Netlify dashboard instead.

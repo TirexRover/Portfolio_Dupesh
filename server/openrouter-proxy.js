@@ -4,8 +4,8 @@ import fetch from 'node-fetch';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const AI_API_KEY = process.env.AI_API_KEY || process.env.VITE_AI_API_KEY;
-const AI_MODEL = process.env.AI_MODEL || process.env.VITE_AI_API_MODEL || 'nvidia/nemotron-3-nano-30b-a3b';
+const AI_API_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.AI_API_KEY || process.env.VITE_AI_API_KEY;
+const AI_MODEL = process.env.GEMINI_MODEL || process.env.AI_MODEL || 'gemini-2.5-flash-lite';
 const AI_MAX_TOKENS = Number(process.env.AI_API_MAX_TOKENS || process.env.VITE_AI_API_MAX_TOKENS || 600);
 
 if (!AI_API_KEY) {
@@ -21,8 +21,7 @@ app.post('/ai/chat', async (req, res) => {
   }
 
   try {
-    // Use OpenRouter API endpoint (supports the model we're using)
-    const url = process.env.AI_API_URL || 'https://openrouter.ai/api/v1/chat/completions';
+    const url = process.env.GEMINI_API_URL || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent`;
     // Ensure a model is present on the request (server-side fallback)
     if (!req.body.model) {
       req.body.model = AI_MODEL;
@@ -49,17 +48,42 @@ app.post('/ai/chat', async (req, res) => {
     } else {
       req.body.max_tokens = requestedMax;
     }
-    const response = await fetch(url, {
+    const systemMessage = req.body.messages.find((message) => message.role === 'system');
+    const contents = req.body.messages
+      .filter((message) => message.role !== 'system')
+      .map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: String(message.content ?? '') }]
+      }));
+    const geminiRequest = {
+      contents,
+      ...(systemMessage
+        ? { systemInstruction: { parts: [{ text: String(systemMessage.content ?? '') }] } }
+        : {}),
+      generationConfig: {
+        maxOutputTokens: req.body.max_tokens,
+        temperature: req.body.temperature
+      }
+    };
+    const response = await fetch(`${url}?key=${encodeURIComponent(AI_API_KEY)}`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${AI_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(req.body)
+      body: JSON.stringify(geminiRequest)
     });
 
-    const payload = await response.text();
-    res.status(response.status).send(payload);
+    const data = await response.json();
+    if (!response.ok) {
+      return res.status(response.status).json(data);
+    }
+    const content = data?.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text || '')
+      .join('')
+      .trim();
+    res.status(200).json({
+      choices: [{ message: { role: 'assistant', content: content || '' } }]
+    });
   } catch (err) {
     console.error('Proxy error', err);
     res.status(500).json({ error: 'Proxy failed' });
