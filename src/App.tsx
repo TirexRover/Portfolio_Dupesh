@@ -179,16 +179,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[1600px] flex-col px-4 py-4 pb-20 sm:px-6 sm:py-6 lg:px-10 lg:pb-8 xl:px-16">
-        <header className="mb-4 flex items-center justify-end lg:mb-6">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-300">
+      <div className="app-layout mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6 lg:px-10 lg:pb-8 xl:px-16">
+        <header className="mb-4 flex shrink-0 items-center justify-end lg:mb-6">
           <ThemeToggle theme={theme} onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))} />
         </header>
         
         {/* Desktop Layout - 3 Column Grid */}
-        <div className="hidden flex-1 gap-4 lg:grid lg:grid-cols-[minmax(220px,0.9fr)_minmax(0,2.2fr)_minmax(220px,0.8fr)] lg:gap-6 xl:gap-8">
+        <div className="hidden min-h-0 min-w-0 flex-1 gap-4 lg:grid lg:grid-cols-[minmax(220px,0.9fr)_minmax(0,2.2fr)_minmax(220px,0.8fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 xl:gap-8">
           <Sidebar metadata={metadata} />
-          <div className="flex min-h-0 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-col">
             <ChatPane
               messages={messages}
               onSend={handleSend}
@@ -202,15 +202,15 @@ export default function App() {
         </div>
 
         {/* Mobile Layout - Tabbed Interface */}
-        <div className="flex flex-1 flex-col overflow-hidden lg:hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
           {/* Profile Tab */}
-          <div className={`flex h-full flex-col gap-4 overflow-y-auto pb-4 ${mobileTab === 'profile' ? 'block' : 'hidden'}`}>
+          <div className={`thin-scrollbar min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4 ${mobileTab === 'profile' ? 'flex' : 'hidden'}`}>
             <Sidebar metadata={metadata} />
             <ContextPanel metadata={metadata} />
           </div>
 
           {/* Chat Tab */}
-          <div className={`flex h-full flex-col ${mobileTab === 'chat' ? 'flex' : 'hidden'}`}>
+          <div className={`min-h-0 flex-1 flex-col ${mobileTab === 'chat' ? 'flex' : 'hidden'}`}>
             <ChatPane
               messages={messages}
               onSend={handleSend}

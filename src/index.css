@@ -3,6 +3,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@tailwind variants;
 
 :root {
   color-scheme: light;
@@ -110,13 +111,13 @@ body.theme-dark .glass-panel::before {
 }
 
 .thin-scrollbar {
-  scrollbar-color: rgba(96, 130, 170, 0.32) transparent;
+  scrollbar-color: rgba(96, 130, 170, 0.6) transparent;
   scrollbar-width: thin;
 }
 
 .thin-scrollbar::-webkit-scrollbar {
-  width: 3px;
-  height: 3px;
+  width: 6px;
+  height: 6px;
 }
 
 .thin-scrollbar::-webkit-scrollbar-track {
@@ -124,12 +125,12 @@ body.theme-dark .glass-panel::before {
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(96, 130, 170, 0.32);
+  background: rgba(96, 130, 170, 0.6);
   border-radius: 999px;
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(96, 130, 170, 0.5);
+  background: rgba(96, 130, 170, 0.8);
 }
 
 /* Touch-friendly interactions */
@@ -155,14 +156,6 @@ body.theme-dark .glass-panel::before {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Fixed mobile viewport handling */
-@supports (-webkit-touch-callout: none) {
-  /* iOS Safari */
-  .min-h-dvh {
-    min-height: -webkit-fill-available;
-  }
-}
-
 /* Safe area insets for notched devices */
 @supports (padding: max(0px)) {
   body {
@@ -171,14 +164,53 @@ body.theme-dark .glass-panel::before {
   }
 }
 
-/* Mobile landscape optimizations */
-@media (max-height: 500px) and (orientation: landscape) {
+/* Keep the composer reachable in landscape and when the viewport is short. */
+@media (max-height: 500px) {
+  .app-layout {
+    padding-block: 0.5rem;
+  }
+
   .glass-panel {
     border-radius: 12px;
   }
-  
-  header {
-    margin-bottom: 0.5rem !important;
+
+  .app-layout > header {
+    margin-bottom: 0.5rem;
+  }
+
+  .chat-header,
+  .chat-conversation,
+  .chat-composer {
+    padding-block: 0.5rem;
+  }
+
+  .chat-header p {
+    display: none;
+  }
+
+  .chat-header h1 {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .chat-input {
+    padding-block: 0.25rem;
+  }
+
+  .mobile-nav {
+    padding-top: 0.25rem;
+    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-nav button {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+}
+
+@media (max-height: 400px) {
+  .chat-composer [aria-label='Suggested questions'] {
+    display: none;
   }
 }
 

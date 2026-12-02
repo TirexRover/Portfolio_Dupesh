@@ -26,7 +26,7 @@ export function ChatMessageRow({ message }: Props) {
       className={`flex w-full ${alignment}`}
     >
       <div
-        className={`max-w-[min(620px,92%)] rounded-[20px] px-4 py-3 text-[0.9375rem] leading-relaxed sm:max-w-[min(620px,82%)] sm:rounded-[22px] sm:px-4 sm:py-3 sm:text-[0.95rem] ${bubbleClasses} ${
+        className={`min-w-0 max-w-[min(620px,92%)] rounded-[20px] px-4 py-3 text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere] sm:max-w-[min(620px,82%)] sm:rounded-[22px] sm:px-4 sm:py-3 sm:text-[0.95rem] ${bubbleClasses} ${
           isAssistant ? 'self-start' : 'self-end'
         }`}
       >
@@ -64,6 +64,14 @@ export function ChatMessageRow({ message }: Props) {
               <ol {...props} className="my-1 space-y-1 pl-5 text-sm sm:pl-6 sm:text-base list-decimal text-slate-900 dark:text-slate-100" />
             ),
             li: ({ node, ...props }: any) => <li {...props} className="my-1 text-slate-900 dark:text-slate-100" />,
+            table: ({ node, ...props }: any) => (
+              <div aria-label="Response table" role="region" tabIndex={0} className="thin-scrollbar overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500">
+                <table {...props} className="w-max min-w-full" />
+              </div>
+            ),
+            pre: ({ node, ...props }: any) => (
+              <pre {...props} tabIndex={0} className="thin-scrollbar overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500" />
+            ),
             // Blockquote
             blockquote: ({ node, ...props }: any) => (
               <blockquote {...props} className="border-l-4 border-slate-200 pl-4 italic text-slate-600 dark:border-slate-700 dark:text-slate-300 my-2" />
