@@ -30,7 +30,11 @@ export function ContextPanel({ metadata }: Props) {
       </ContextCard>
 
       <ContextCard title="Top projects">
-        <div className="flex flex-col gap-2.5 text-xs sm:gap-3 sm:text-sm">
+        <div
+          aria-label="Top projects"
+          className="max-h-52 space-y-2.5 overflow-y-auto overscroll-contain pr-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 sm:space-y-3 sm:text-sm"
+          tabIndex={0}
+        >
           {metadata.stats.topProjects.map((project: ProjectStat) => (
             <div
               key={project.name}

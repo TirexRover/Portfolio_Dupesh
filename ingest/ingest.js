@@ -206,6 +206,7 @@ function buildMetadata(profile, chunks) {
   const yearsExperience = estimateYears(chunks);
   return {
     candidate: profile.candidate,
+    llmContext: profile.llmContext,
     stats: {
       yearsExperience,
       topSkills: profile.stats?.topSkills ?? [],
@@ -285,58 +286,19 @@ async function writeDataset({ chunks, metadata, embeddings, seeds }) {
 function buildSeedPayload(metadata) {
   const candidate = metadata.candidate ?? {};
   const stats = metadata.stats ?? {};
-  const years = stats.yearsExperience ? `${stats.yearsExperience}+ years` : 'the last few years';
   const topSkills = Array.isArray(stats.topSkills) ? stats.topSkills : [];
-  const flagship = Array.isArray(stats.topProjects) ? stats.topProjects[0] : undefined;
-  const evalProject = Array.isArray(stats.topProjects)
-    ? stats.topProjects.find((project) => /eval/i.test(`${project.name} ${project.summary}`)) ?? flagship
-    : undefined;
-  const timeline = Array.isArray(stats.timeline) && stats.timeline.length ? stats.timeline[0] : undefined;
-  const flagshipSummary = flagship?.summary ? flagship.summary.replace(/\.$/, '') : '';
-  const flagshipImpact = flagship?.impact ?? '';
-
-  const skillsLine = buildSkillsLine(topSkills);
-  const headlineLine = humanizeHeadline(candidate.headline);
-  const flagshipSentence = flagship
-    ? `Recently I led ${flagship.name}, ${flagshipSummary || 'a flagship launch'}${flagshipImpact ? ` (${flagshipImpact}).` : '.'}`
-    : null;
-
-  const quickStory = [
-    candidate.name
-      ? `I'm ${candidate.name}, a ${candidate.role || 'Senior AI/ML Engineer'} focused on shipping AI that earns trust.`
-      : `I'm an AI engineer focused on shipping trustworthy copilots.`,
-    headlineLine,
-    stats.yearsExperience ? `Over the past ${years} I've led launches across ${timeline?.label ?? 'fast-moving teams'}.` : null,
-    flagshipSentence
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const projectStory = flagship
-    ? `At ${flagship.name} I owned the retrieval architecture, eval harness, and launch readiness. ${
-        flagshipSummary || 'It was an end-to-end build covering research through rollout'
-      }.${flagshipImpact ? ` The punchline: ${flagshipImpact}.` : ''}`
-    : 'One flagship win was building a regulated-industry copilot with retrieval + eval guardrails that cut latency almost in half.';
-
-  const evalStory = evalProject
-    ? `For ${evalProject.name} I treated evaluation like code: curate gold questions, replay them through offline harnesses, and gate launches on precision + UX regressions. That rhythm keeps each copilot trustworthy.`
-    : 'I pair every launch with offline eval suites, live shadow traffic, and regression dashboards so copilots stay trustworthy after day one.';
-
+  const projects = Array.isArray(stats.topProjects) ? stats.topProjects.slice(0, 2) : [];
+  const quickStory = `I'm ${candidate.name}, an ${candidate.role}. ${candidate.headline}`;
   const qaPairs = [
     { question: 'Give me the quick story.', answer: quickStory },
     {
       question: 'What are your strongest skills?',
-      answer: skillsLine ||
-        'I live in Python, TypeScript, retrieval stacks, and the MLOps tooling needed to run them in production.'
+      answer: topSkills.length ? `My core skills include ${topSkills.join(', ')}.` : candidate.headline
     },
-    {
-      question: flagship ? `Tell me about ${flagship.name}.` : 'Tell me about a flagship project.',
-      answer: projectStory
-    },
-    {
-      question: 'How do you evaluate or launch LLM copilots?',
-      answer: evalStory
-    }
+    ...projects.map((project) => ({
+      question: `Tell me about ${project.name}.`,
+      answer: `${project.summary} Impact: ${project.impact}.`
+    }))
   ];
 
   const messages = qaPairs.flatMap((pair) => [
@@ -350,33 +312,4 @@ function buildSeedPayload(metadata) {
     generatedAt: new Date().toISOString(),
     source: 'fallback'
   };
-}
-
-function buildSkillsLine(skills) {
-  if (!skills || !skills.length) return '';
-  const primary = skills.slice(0, 3).join(', ');
-  const secondary = skills.slice(3, 6);
-  if (!secondary.length) {
-    return `I work daily with ${primary}.`;
-  }
-  return `I work daily with ${primary}, and round things out with ${secondary.join(', ')}.`;
-}
-
-function humanizeHeadline(headline) {
-  if (!headline) return '';
-  const replacements = {
-    designs: 'designing',
-    builds: 'building',
-    leads: 'leading',
-    drives: 'driving',
-    architects: 'architecting',
-    creates: 'creating'
-  };
-  const words = headline.trim().split(/\s+/);
-  if (!words.length) return '';
-  const first = words[0].toLowerCase();
-  if (replacements[first]) {
-    words[0] = replacements[first];
-  }
-  return `I focus on ${words.join(' ')}.`;
 }

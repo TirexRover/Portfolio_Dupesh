@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "ingest": "node ingest/ingest.js",
+    "resume:build": "node generate-resume.js",
     "deploy": "gh-pages -d dist",
     "format": "prettier --write .",
     "clean": "rimraf dist .vite"

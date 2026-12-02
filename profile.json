@@ -1,46 +1,36 @@
 {
   "candidate": {
     "name": "Dupesh Nayak",
-    "role": "AI Engineer",
-    "headline": "Electronics & Communication graduate with a minor in AI and Computer Vision",
-  "email": "nayakdupesh@outlook.com",
-  "phone": "+91 8292927094",
-    "github": "#",
-    "location": "Bengaluru",
+    "role": "AI/ML Engineer",
+    "headline": "Building production GenAI, LLM and agentic systems with a focus on quality, latency and inference cost.",
+    "email": "nayakdupesh@outlook.com",
+    "phone": "+91 82929 27094",
+    "github": "https://github.com/TirexRover/",
+    "location": "Bengaluru, India",
     "resumeUrl": "/resume.pdf",
     "linkedin": "https://linkedin.com/in/dupeshnayak"
   },
+  "llmContext": "Dupesh Nayak is an AI/ML Engineer based in Bengaluru, India, working remotely for Accure Inc. since May 2025. He specializes in generative AI, large language models, agentic systems, retrieval, fine-tuning, evaluation and deployment. His work balances quality, latency and inference cost.\n\nAt Accure, he reduced a UAE BFSI client's legal-audit cost per document by 57% versus all-frontier inference, with 95.1% accuracy versus 96.8% on a human-annotated benchmark, using Qwen, OpenAI and Anthropic routing with RAG and reranking. He orchestrated LangGraph and LangChain agents for document extraction and fraud analytics, integrating vector search, PostgreSQL, log retrieval and email automation.\n\nFor AccureMD pilots, he cut documentation time by 60% using ASR, speaker diarization and LLM-generated SOAP notes. He fine-tuned a 24B ASR model with LoRA, improving domain accuracy from 81% to 94.5%. He reduced expensive-model token volume by over 80% with a Grafana/Loki severity cascade using Gemini Flash-Lite for classification and Claude for high-severity analysis. He deployed air-gapped signature matching inside an Indian bank, routing between 3B, 12B and 80B vision models using stroke geometry. He improved schema compliance from 91% to 99.4% and reduced average output tokens by 35% with Pydantic schemas, FastAPI, asyncio, LiteLLM failover and shadow-traffic validation. He optimized vLLM and TensorRT batching and KV-cache settings, deployed Docker inference services on Azure ML through CI/CD, and analyzed signals from 150+ sensors for a defense client.\n\nIndependent projects: AI Expert Council (Aug-Nov 2026), an agentic BI workspace that translates natural-language instructions into expert teams and sequential workflows. Its query engine uses schema validation, parameterized read-only queries, execution limits and traceable evidence; integrations include Neon PostgreSQL, remote MCP tools, typed HTTP APIs, an on-prem MongoDB adapter and human approval for external writes. InsuranceIQ (Mar-Jun 2026) is an AI insurance platform using Qwen OCR, React, TypeScript, Node.js and PostgreSQL, with onboarding, underwriting, policy, claims and finance workflows, Takaful allocation, IFRS 17, role-based portals, CI/CD and 153 automated tests across responsive English and Arabic interfaces.\n\nSkills: multi-agent orchestration, MCP, LangGraph, LangChain, RAG, vector databases, hybrid retrieval, reranking, LiteLLM, prompt engineering, PyTorch, scikit-learn, LoRA, NLP, ASR, computer vision, Python, SQL, FastAPI, Pydantic, asyncio, PostgreSQL, MongoDB, Docker, Azure ML, vLLM, TensorRT, CI/CD, Git, Grafana and Loki. He earned a B.Tech in Electronics and Communication with a minor in Artificial Intelligence and Computer Vision from Manipal Institute of Technology, Bengaluru (Oct 2021-Aug 2025).",
   "stats": {
-    "yearsExperience": 2,
     "topSkills": [
-      "Python",
+      "Agentic AI",
       "RAG",
-      "LangChain",
-      "SQL",
-      "Data Analytics",
-      "GenAI",
-      "ML Development"
+      "LangGraph",
+      "LoRA fine-tuning",
+      "Python",
+      "FastAPI",
+      "MLOps"
     ],
     "topProjects": [
       {
-        "name": "Improving Fine-tuned Model using RAG",
-        "summary": "Improved accuracy of a fine-tuned AI model using retrieval-augmented generation and multiple knowledge bases.",
-        "impact": "+20% accuracy on technical queries"
+        "name": "AI Expert Council",
+        "summary": "Agentic BI workspace with sequential expert workflows, traceable read-only database queries, remote MCP tools and human approval for external writes.",
+        "impact": "Parameterized queries, execution limits and auditable evidence"
       },
       {
-        "name": "Customer Survival Analysis",
-        "summary": "Predictive analysis using data analytics and ML to estimate lifetime value and churn",
-        "impact": "ROC-AUC 0.85"
-      },
-      {
-        "name": "E-Commerce Website Automation",
-        "summary": "Automation and functional testing for e-commerce flows using Selenium and automation agents",
-        "impact": "20% reduction in testing time"
-      },
-      {
-        "name": "Data Visualization Dashboard",
-        "summary": "Interactive dashboards in Plotly/Dash for exploring datasets of up to 10MB",
-        "impact": "Improved exploratory workflows"
+        "name": "InsuranceIQ",
+        "summary": "AI insurance platform spanning onboarding, underwriting, policies, claims and finance, with Qwen OCR and English/Arabic portals.",
+        "impact": "153 automated tests; IFRS 17 and Takaful workflows"
       }
     ],
     "timeline": [

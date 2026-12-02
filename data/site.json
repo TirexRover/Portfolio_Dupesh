@@ -2,84 +2,74 @@
   "metadata": {
     "candidate": {
       "name": "Dupesh Nayak",
-      "role": "Data Analyst & AI Engineer",
-      "headline": "Electronics & Communication graduate with AI minor, specialized in Data Analytics and ML Development",
+      "role": "AI/ML Engineer",
+      "headline": "Building production GenAI, LLM and agentic systems with a focus on quality, latency and inference cost.",
       "email": "nayakdupesh@outlook.com",
-      "phone": "+91 8292927094",
+      "phone": "+91 82929 27094",
       "github": "https://github.com/TirexRover/",
-      "location": "Bengaluru",
+      "location": "Bengaluru, India",
       "resumeUrl": "/resume.pdf",
       "linkedin": "https://linkedin.com/in/dupeshnayak"
     },
-    "llmContext": "Dupesh Nayak is an AI/ML Engineer with deep hands-on experience building production LLM systems across healthcare, BFSI, banking, and observability platforms. The work below is the context the AI assistant should use when answering questions about his background and capabilities.\n\n## 1. Production LLM Experience\nThe system I would point to first is the Legal Audit platform I built for a multinational BFSI client in the UAE, which their compliance and legal teams use daily. A user uploads a contract; the system extracts the clauses, sends each analysis request through a multi-provider LLM gateway, and returns a structured risk assessment and obligation mapping. Only high-risk items are pushed to a human reviewer. It has been live for several months and carries the client’s ongoing contract review volume.\n\nI own the model layer end to end: provider integration (OpenAI, Anthropic, Qwen and on-prem models), the routing logic, the Pydantic output schemas, the evaluation set, the fallback behavior, and the cost and latency monitoring in production. The front-end belongs to a separate application team, so a real part of the job was agreeing a clean contract between the two layers and then holding my side of it stable while I changed models underneath it. The compliance officers defined the risk criteria; my job was turning those into acceptance thresholds the system could actually be measured against.\n\nThe same model-layer pattern runs through the other three systems: a medical pipeline where a fine-tuned ASR model feeds a domain LLM that produces SOAP notes and structured reports, a real-time log-severity cascade on Grafana and Loki, and an air-gapped signature-matching system inside an Indian bank. Different domains, same underlying problem: find the cheapest model that is good enough for each request, and make the escalation path reliable enough that being wrong is never silent.\n\n## 2. LLM Providers & Models\nProviders and models I have run in production:\n• OpenAI: complex legal reasoning and clinical report generation.\n• Anthropic (Claude Opus / Sonnet class): high-severity log analysis and multi-clause compliance decisions.\n• Google Gemini Flash-Lite: high-throughput severity classification in the log pipeline, where the response is a single token and sheer volume is the whole problem.\n• Qwen (open-weight, served on-prem with vLLM): privacy-sensitive and cost-sensitive routes in Legal Audit.\n• Local vision models (3B / 12B / 80B): air-gapped signature matching for a major Indian bank.\n\nEverything sits behind LiteLLM as a single control plane, so routing, timeouts, fallbacks, token accounting and logging behave identically whether the backend is a public API or a local vLLM endpoint. That is also what keeps the model lineup cheap to change: adding a candidate is a config entry plus an evaluation run, not a new integration. I have not run Groq or Together in production. My throughput-sensitive work went to Gemini Flash-Lite and to on-prem vLLM instead, which is the same trade-off space, and the gateway design means adding either as a provider is a small change rather than a rewrite.\n\n## 3. Model Selection & Routing\nYes. The most fully instrumented one is the router in the Legal Audit platform, and I have applied the same pattern in three other systems.\n\nBefore generation I compute a difficulty score from clause density, the number of nested obligations, token length, and a small set of risk tags produced by a lightweight classifier. Semantic embeddings of the clause text separate routine checks from genuine multi-hop legal reasoning, which is the distinction a length-based heuristic on its own keeps getting wrong. Requests below the threshold go to Qwen or a mid-tier model; anything above it goes to OpenAI or Anthropic.\n\nBorderline requests get a cascade rather than a single decision: the cheap model answers first, a fast verifier checks schema compliance and a confidence heuristic, and only then does the request escalate. In production roughly 70% of documents finish on the cheap path and 30% escalate. The threshold is not fixed. I retune it from production data as the client’s document mix shifts.\n\nAgainst an always-frontier baseline this holds accuracy at 95.1% versus 96.8% while cutting cost per document by about 57%. The full trade-off figures are in question 5.\n\nFor free-form user requests the same shape applies with different signals. I classify task type (code, summarisation, maths, legal analysis, open reasoning), required context length, privacy sensitivity, and the latency budget the caller can tolerate, then route to a tier. Legal Audit is the most heavily measured version, but the classify-then-cascade pattern is the same one I would bring to a general-purpose chat product.\n\nTwo variations are worth mentioning because they are not text routing. For signatures I route on geometry: simple strokes go to a 3B vision model, complex geometry to an 80B one. For logs there is no classifier at all, just a pure cascade, with Gemini Flash-Lite returning a severity token on every line and Claude Opus invoked only on high-severity events, with the full trace attached.\n\n## 4. Model Evaluation\nI do not trust public leaderboards for this. I build a private evaluation set sampled from real production traffic and weighted towards the edge cases that actually break things, and every candidate is tested with identical prompts, inputs and Pydantic schemas so the comparison is honest.\n\nAccuracy is the percentage of correctly extracted fields, risk tags and obligation classifications against a human-annotated gold set. Hallucination rate is the percentage of responses containing claims the source document does not support, measured by deterministic fact matching plus a small human-reviewed sample, because deterministic matching on its own is too generous. The harness is plain Python: an async runner over the LiteLLM surface that writes a per-model scorecard. I kept it in-house rather than adopting an evaluation framework because the scoring is domain-specific, but it does the same job a framework would, and I would happily swap in a standard one where the metrics are generic.\n\nResults from the Legal Audit set:\n• Mid-tier / Qwen-class: accuracy 91.4%, hallucination 3.1%, P95 1.4s, .0042 per document.\n• Frontier: accuracy 96.8%, hallucination 1.2%, P95 3.9s, .019 per document.\n• Routed hybrid (roughly 70% mid-tier, 30% frontier): accuracy 95.1%, hallucination 1.8%, P95 2.1s, .0081 per document.\n\nI shipped the hybrid because it matched how the client ranked their priorities: accuracy and low hallucination first, cost and latency second. On a product with a different ranking I would have chosen differently, and that ranking is a conversation to have with the business rather than a number to optimise in isolation.\n\n## 5. Quality vs. Cost vs. Speed\nThe clearest example is Legal Audit before the router existed. Sending everything to a frontier model was roughly 2.3 times more expensive and about twice as slow at P95, and the client had a genuine budget ceiling. Sending everything to a cheap model missed the compliance team’s accuracy bar. Neither single-model answer was acceptable, which is what forced the routing work.\n\nSo I split the traffic. The difficulty score and cascade put about 70% of documents on cheaper models and escalated 30%. Average cost per document fell 57%, P95 on the non-escalated majority dropped from 4.8s to 2.1s, and accuracy came in at 95.1% against the frontier’s 96.8%. Trading 1.7 points of accuracy for that cost and latency profile was a decision I made explicitly with the compliance stakeholders and documented, rather than one that quietly emerged from a config change.\n\nThe log pipeline is the same trade-off at a different scale. Gemini Flash-Lite classifies every line and returns only a severity token; Claude Opus is called solely on high-severity events, together with the full trace context. That cut expensive-model token volume by more than 80% while keeping the deep reasoning exactly where it earns its cost.\n\n## 6. Python & Engineering\nPython is where the entire model layer lives. The production services are FastAPI with Pydantic for strict contracts, LiteLLM for the provider surface, LangChain and LangGraph for multi-step flows, and asyncio throughout for concurrent request handling.\n\nI wrote the full path myself: scoring function, model selection, timeout and retry, fallback, telemetry, and the post-deployment evaluation loop. Around that sit vLLM and TensorRT for local serving, structured logging and containerisation. Outside the request path I also wrote the evaluation harness, the shadow-traffic runner used before promoting a model, and the batch jobs that pull production telemetry back into threshold tuning. I work with the application team on integration points and with the compliance or clinical stakeholders on what counts as an acceptable answer.\n\n## 7. Reliability & Fallbacks\nYes, and the three cases are handled differently because they fail differently:\n• Provider unavailable or 5xx: LiteLLM fails over to the next healthy provider, or to the on-prem replica if the outage is provider-wide. Health is tracked per provider, so a route that keeps failing drops out of rotation instead of being retried into.\n• Too slow: Hard timeouts, typically 3s on the cheap path and 8 to 12s on the frontier path. On timeout the request is re-routed to a backup model. If that also fails, the caller gets an explicitly marked incomplete response that cannot bypass the human-review path. A late answer is recoverable; a silently wrong one is not.\n• Poor response: Pydantic validation rejects malformed output before it reaches anything downstream. The request is then retried on a stronger model or escalated to a human with the original payload preserved, so the reviewer sees exactly what the model saw.\n\nDownstream systems (ERP, core banking, alerting) only accept responses that have passed the schema and completeness checks. In compliance and banking contexts the only safe failure is a visible one, so nothing is allowed to degrade quietly.\n\n## 8. LLM Optimization\nThe largest single improvement I have measured was on the medical pipeline. I fine-tuned a 24B MoE ASR model with LoRA on domain audio and took domain accuracy from 81% to 94.5%. It belongs in this answer because the transcript is the input to the clinical LLM: fixing drug names and dosages upstream removed a whole class of downstream generation errors that no amount of prompt engineering was going to fix.\n\nGetting there was not clean. I tried Whisper Large v3, Granite, Qwen3, Canary and Wav2Vec2 first, and all five underperformed on domain terminology when I evaluated them against a held-out sample from the client’s own dataset rather than a public benchmark — drug names and dosages were where they broke most often. Voxtral was the first base model accurate enough to be worth fine-tuning, and getting it from there to 94.5% took real iteration: LoRA hyperparameters, system prompts, and the learning-rate schedule all went through several rounds before the client’s sample set passed.\n\nOn the prompt and structured-output side I cut average output tokens by about 35% and raised schema compliance from 91% to 99.4%, mostly by tightening the Pydantic models so the schema itself carried the constraints instead of restating them in prose inside the prompt. Shorter output also meant lower latency, so for once the two goals pulled in the same direction.\n\nFor local serving I tuned vLLM and TensorRT, including KV-cache and batching settings, so that concurrent users stayed inside the latency targets on fixed on-prem hardware.\n\nThe routing and cascade work covered earlier is the other half of this: 57% off cost per document, with P95 down from 4.8s to 2.1s on the majority path.\n\n## 9. Monitoring & Production Data\nPer model and per route I track:\n• Latency (mean and P95) and throughput.\n• Token usage and cost per request and per document.\n• Schema-validation failure rate and fallback rate.\n• Quality signals from human reviewer feedback and automated checks.\n• Escalation volume, and time-to-alert for the log cascade.\n\nCost and token accounting come out of LiteLLM callbacks into structured logs, and the same Grafana surface I built for the log-severity product serves the model telemetry. The point is not the dashboard. Escalation rate drifting upwards is how I know the difficulty threshold needs retuning; a schema-failure rate rising on one provider and not the others is usually the first sign that something changed on their side rather than mine. Before promoting a new model I run it under shadow traffic against the live router, and a short A/B test when volume allows it.\n\n## 10. Open-Weight Models\nThree production settings:\n• The Qwen family served on-prem with vLLM for the privacy- and cost-sensitive routes in Legal Audit, chosen because those contracts could not leave the client’s infrastructure.\n• Three vision models (3B, 12B, 80B) running fully air-gapped inside a major Indian bank for signature and cheque processing, with no external network path at all.\n• A custom 24B MoE ASR model that I fine-tuned with LoRA and containerised for the medical pipeline.\n\nAll of them sit behind the same LiteLLM surface as the cloud providers, so routing and observability do not change shape when a request goes local. In practice the three things that decide whether an open-weight model is usable are quantisation level, context length under real concurrency, and serving configuration, and I have had to tune all three against fixed hardware. Most of my hands-on time is with Qwen; I have benchmarked Llama and Gemma against the same private evaluation set but have not run them in production.\n\n## 11. Ownership & Problem-Solving\nLegal Audit is the clearest case. The client needed accurate risk tagging at a cost and latency the business could sustain, and both obvious answers failed: a single frontier model broke the budget, a single cheap model missed the compliance bar. I designed and built the difficulty score, the cascade quality gate, the LiteLLM gateway, the Pydantic contracts, the evaluation set and the production telemetry, and I still own the thresholds today.\n\nA practical failure on Legal Audit: the compliance framework for a given clause was often far larger than the contract itself, and sending that full framework to the LLM made token usage and latency balloon while irrelevant requirements sometimes outweighed the relevant ones in the model's reasoning — I caught it when cost-per-document on complex clauses spiked well past the budget the client had signed off on. I replaced 'send everything and let the model sort it out' with a retrieval and reranking step: hybrid lexical plus semantic retrieval narrowed the candidate requirements, a reranker scored them on relevance, risk tag and clause type, and only the top set reached the reasoning model. That cut the context window down to what mattered, brought cost and latency back in line, and made every decision traceable to the specific requirements retrieved.\n\nThe bank signature system was a different kind of ownership. The constraint that shaped every decision was that nothing could leave the bank’s network, so there was no cloud option to fall back on and the accuracy and latency targets had to be met on hardware already inside the building. I decomposed signatures into stroke layers, selected and deployed three differently sized open-weight vision models on-prem, implemented the coordinate-aware routing between them, and worked with the bank’s operations team to fit the matcher into the existing cheque-clearance workflow.\n\n## 12. AI Ecosystem\nWhen a model is released I put it through the private benchmark suite I already maintain: the same production-like samples, the same prompts, the same schemas, scored on accuracy, hallucination, P95 and cost. If the numbers look promising it goes under shadow traffic against the live router before it handles anything real. Only if it improves the current trade-off does it get promoted, and if it does not, it stays offline. In a routed system a new model has to earn a specific slot, not just post a good benchmark score.\n\nMost recently that meant evaluating newer Gemini Flash-Lite variants for the high-throughput severity path and Claude Opus 5 for deep log reasoning, scored on exactly the metrics the production cascade optimises. I run the same process for open-weight candidates on the on-prem routes. Day to day I follow provider changelogs and release notes, new model cards as they land on Hugging Face, and independent latency and cost benchmarks rather than launch-day marketing numbers, because the things that decide a routing change (real P95, real cost per token, real schema reliability under load) are almost never in the announcement.\n\nThis is the experience and production operating model Dupesh brings to AI engineering work: multi-model routing, cost-aware LLM architecture, rigorous evaluation, reliable fallbacks, and domain-specific optimization under real business constraints.",
+    "llmContext": "Dupesh Nayak is an AI/ML Engineer based in Bengaluru, India, working remotely for Accure Inc. since May 2025. He specializes in generative AI, large language models, agentic systems, retrieval, fine-tuning, evaluation and deployment. His work balances quality, latency and inference cost.\n\nAt Accure, he reduced a UAE BFSI client's legal-audit cost per document by 57% versus all-frontier inference, with 95.1% accuracy versus 96.8% on a human-annotated benchmark, using Qwen, OpenAI and Anthropic routing with RAG and reranking. He orchestrated LangGraph and LangChain agents for document extraction and fraud analytics, integrating vector search, PostgreSQL, log retrieval and email automation.\n\nFor AccureMD pilots, he cut documentation time by 60% using ASR, speaker diarization and LLM-generated SOAP notes. He fine-tuned a 24B ASR model with LoRA, improving domain accuracy from 81% to 94.5%. He reduced expensive-model token volume by over 80% with a Grafana/Loki severity cascade using Gemini Flash-Lite for classification and Claude for high-severity analysis. He deployed air-gapped signature matching inside an Indian bank, routing between 3B, 12B and 80B vision models using stroke geometry. He improved schema compliance from 91% to 99.4% and reduced average output tokens by 35% with Pydantic schemas, FastAPI, asyncio, LiteLLM failover and shadow-traffic validation. He optimized vLLM and TensorRT batching and KV-cache settings, deployed Docker inference services on Azure ML through CI/CD, and analyzed signals from 150+ sensors for a defense client.\n\nIndependent projects: AI Expert Council (Aug-Nov 2026), an agentic BI workspace that translates natural-language instructions into expert teams and sequential workflows. Its query engine uses schema validation, parameterized read-only queries, execution limits and traceable evidence; integrations include Neon PostgreSQL, remote MCP tools, typed HTTP APIs, an on-prem MongoDB adapter and human approval for external writes. InsuranceIQ (Mar-Jun 2026) is an AI insurance platform using Qwen OCR, React, TypeScript, Node.js and PostgreSQL, with onboarding, underwriting, policy, claims and finance workflows, Takaful allocation, IFRS 17, role-based portals, CI/CD and 153 automated tests across responsive English and Arabic interfaces.\n\nSkills: multi-agent orchestration, MCP, LangGraph, LangChain, RAG, vector databases, hybrid retrieval, reranking, LiteLLM, prompt engineering, PyTorch, scikit-learn, LoRA, NLP, ASR, computer vision, Python, SQL, FastAPI, Pydantic, asyncio, PostgreSQL, MongoDB, Docker, Azure ML, vLLM, TensorRT, CI/CD, Git, Grafana and Loki. He earned a B.Tech in Electronics and Communication with a minor in Artificial Intelligence and Computer Vision from Manipal Institute of Technology, Bengaluru (Oct 2021-Aug 2025).",
     "stats": {
-      "yearsExperience": 2,
+      "yearsExperience": 4,
       "topSkills": [
-        "Python",
+        "Agentic AI",
         "RAG",
-        "LangChain",
-        "SQL",
-        "Data Analytics",
-        "GenAI",
-        "ML Development"
+        "LangGraph",
+        "LoRA fine-tuning",
+        "Python",
+        "FastAPI",
+        "MLOps"
       ],
       "topProjects": [
         {
-          "name": "Improving Fine-tuned Model using RAG",
-          "summary": "Enhanced AI model accuracy by 20% using RAG with vector database and multiple knowledge bases",
-          "impact": "+20% accuracy"
+          "name": "AI Expert Council",
+          "summary": "Agentic BI workspace with sequential expert workflows, traceable read-only database queries, remote MCP tools and human approval for external writes.",
+          "impact": "Parameterized queries, execution limits and auditable evidence"
         },
         {
-          "name": "Customer Survival Analysis",
-          "summary": "Predictive churn analysis with Random Forest achieving 0.85 ROC-AUC",
-          "impact": "0.85 ROC-AUC"
-        },
-        {
-          "name": "E-Commerce Automation Testing",
-          "summary": "Selenium-based test automation with AI agents reducing testing time by 20%",
-          "impact": "-20% testing time"
-        },
-        {
-          "name": "Data Visualization Dashboard",
-          "summary": "Interactive Plotly/Dash dashboards for dataset exploration up to 10MB",
-          "impact": "10MB datasets"
+          "name": "InsuranceIQ",
+          "summary": "AI insurance platform spanning onboarding, underwriting, policies, claims and finance, with Qwen OCR and English/Arabic portals.",
+          "impact": "153 automated tests; IFRS 17 and Takaful workflows"
         }
       ],
       "timeline": [
         {
           "label": "Vivartan Technologies",
-          "detail": "Industry Training - Embedded Systems, IoT & AI",
+          "detail": "Industry Trainee (Embedded Systems, IoT, AI)",
           "year": "2023-2024"
         },
         {
-          "label": "CyberSpace Club",
-          "detail": "Co-Founder - Cybersecurity Workshops",
+          "label": "CyberSpace",
+          "detail": "Co-Founder, Cybersecurity Club",
           "year": "2023-2024"
         },
         {
-          "label": "BSNL",
-          "detail": "Technical Intern - Network Automation",
+          "label": "BSNL India",
+          "detail": "Technical Intern",
           "year": "2023"
         }
       ]
     },
-    "generatedAt": "2025-11-16T15:11:11.822Z"
+    "generatedAt": "2026-12-02T13:33:55.313Z"
   },
   "seeds": {
     "prompts": [
-      "Tell me about yourself",
+      "Give me the quick story.",
       "What are your strongest skills?",
-      "Tell me about your RAG project",
-      "What's your educational background?"
+      "Tell me about AI Expert Council.",
+      "Tell me about InsuranceIQ."
     ],
     "messages": [
       {
         "role": "user",
-        "content": "Tell me about yourself"
+        "content": "Give me the quick story."
       },
       {
         "role": "assistant",
-        "content": "I'm Dupesh Nayak. I specialize in Artificial Intelligence, Machine Learning, and Process Automation. "
+        "content": "I'm Dupesh Nayak, an AI/ML Engineer. Building production GenAI, LLM and agentic systems with a focus on quality, latency and inference cost."
       },
       {
         "role": "user",
@@ -87,53 +77,181 @@
       },
       {
         "role": "assistant",
-        "content": "I work daily with Python, SQL, and Data Analytics tools like Tableau and Power BI. I'm skilled in RAG, LangChain, GenAI, ML Development, and Process Automation. I also have experience with Data Warehousing, AWS, HTML, and CSS."
+        "content": "My core skills include Agentic AI, RAG, LangGraph, LoRA fine-tuning, Python, FastAPI, MLOps."
       },
       {
         "role": "user",
-        "content": "Tell me about your RAG project"
+        "content": "Tell me about AI Expert Council."
       },
       {
         "role": "assistant",
-        "content": "I implemented RAG to enhance a fine-tuned AI model, improving its accuracy on technical queries by 20%. I integrated multiple knowledge bases and developed a vector database knowledge base with retrieval system using text embeddings and chunking techniques."
+        "content": "Agentic BI workspace with sequential expert workflows, traceable read-only database queries, remote MCP tools and human approval for external writes. Impact: Parameterized queries, execution limits and auditable evidence."
       },
       {
         "role": "user",
-        "content": "What's your educational background?"
+        "content": "Tell me about InsuranceIQ."
       },
       {
         "role": "assistant",
-        "content": "I hold a B.Tech in Electronics and Communication with a minor in Artificial Intelligence and Computer Vision from Manipal Institute of Technology, Bengaluru (Oct 2021 - Aug 2025, 68%). I completed CBSE Science with 86.5% from Holy Cross School."
+        "content": "AI insurance platform spanning onboarding, underwriting, policies, claims and finance, with Qwen OCR and English/Arabic portals. Impact: 153 automated tests; IFRS 17 and Takaful workflows."
       }
     ],
-    "generatedAt": "2025-11-16T15:11:11.823Z",
+    "generatedAt": "2026-12-02T13:33:55.313Z",
     "source": "fallback"
   },
   "chunks": {
     "chunks": [
       {
         "id": "summary-0-0",
-        "text": "dupesh nayak linkedin com in dupeshnayak 91 8292927094 nayakdupesh outlook com professional summary recent graduate with major in electronics and communication and minor in artificial intelligence and computer vision possessing strong foundational skills in python machine learning and data analytics proven ability to leverage technical skills for process automation and predictive modeling specialized skills data analytics sql dashboards excel tableau power bi data visualization data validation data warehousing aws technical skills python rag langchain process automation genai ml development html css data engineering consulting stakeholder communication client presentations workshop facilitation cross functional collaboration soft skills problem solving critical thinking time management strategic planning",
+        "text": "dupesh nayak ai ml engineer generative ai llms agentic ai bengaluru india 91 82929 27094 nayakdupesh outlook com",
         "section": "summary",
-        "source": "resume"
+        "source": "resume",
+        "start": 0,
+        "end": 112,
+        "keywords": [
+          "dupesh",
+          "nayak",
+          "ai",
+          "ml",
+          "engineer",
+          "generative",
+          "ai",
+          "llms",
+          "agentic",
+          "ai",
+          "bengaluru",
+          "india"
+        ]
       },
       {
         "id": "projects-1-0",
-        "text": "improving fine tuned model using rag oct 2024 feb 2025 implemented rag to enhance a fine tuned ai model improving accuracy of responses to technical queries by 20 integrated multiple knowledge bases to provide context for llm generated responses developed a vector database knowledge base and retrieval system utilizing text embeddings and chunking customer survival analysis using ai and data analytics mar 2023 jun 2023 performed predictive analysis to estimate lifetime value and customer churn built a random forest deep learning model achieving 0 85 roc auc and mitigated class imbalance with weighted modeling e commerce website automation and testing using selenium oct 2022 feb 2023 designed test cases for core e commerce functionalities including shopping cart payment gateway and checkout using automation implemented sql based validation of database integrity during integration testing leveraged ai agents for faster test generation and 20 reduction in testing time data visualization dashboard using python sep 2022 oct 2022 built interactive dashboards using plotly dash and pandas visualized statistical datasets for exploration up to 10 mb",
+        "text": "professional summary ai ml engineer specializing in generative ai large language models and agentic ai owns retrieval fine tuning evaluation and deployment to balance quality latency and inference cost technical skills agentic ai multi agent orchestration tool integration mcp langgraph langchain llm engineering rag vector databases hybrid retrieval reranking litellm prompt engineering machine learning pytorch scikit learn lora fine tuning nlp asr computer vision backend engineering python sql fastapi pydantic asyncio postgresql mongodb mlops docker azure ml vllm tensorrt ci cd git grafana loki professional experience ai ml engineer accure inc may 2025 present united states remote from bengaluru india reduced a uae bfsi client s legal audit cost per document by 57 versus all frontier inference with 95 1 accuracy versus 96 8 on a human annotated benchmark combined qwen openai and anthropic routing with rag and reranking orchestrated multi agent document extraction and fraud analytics with langgraph and langchain connecting vector search postgresql log retrieval and email automation for banking clients cut documentation time by 60 for pilot clients through accuremd s asr speaker diarization and llm generated soap notes fine tuned a 24b asr model with lora raising domain accuracy from 81 to 94 5 lowered expensive model token volume by more than 80 using a grafana loki cascade gemini flash lite classified logs while claude analyzed high severity events with full trace context deployed air gapped signature matching inside an indian bank routed between 3b 12b and 80b vision models using stroke geometry and integrated matching into the cheque clearance workflow improved schema compliance from 91 to 99 4 and cut average output tokens by 35 with tighter pydantic schemas in fastapi services using asyncio litellm failover and shadow traffic validation optimized vllm and tensorrt batching and kv cache settings to meet latency targets on fixed hardware deployed docker inference services on azure ml through ci cd correlated time series trends and status signals across 150 sensors to detect per compartment anomalies and distinguish faults from false positives for a defense client independent projects ai expert council agentic business intelligence aug 2026 nov 2026 designed an agentic bi workspace that translates natural language instructions into expert teams assigns data sources and tools and orchestrates sequential workflows across ai agents implemented a query engine with schema validation parameterized queries read only database access and execution limits to deliver answers backed by traceable query evidence integrated neon postgresql remote mcp tools and typed http apis built an on prem mongodb adapter and enforced human approval for external writes",
         "section": "projects",
-        "source": "resume"
+        "source": "resume",
+        "start": 124,
+        "end": 2914,
+        "keywords": [
+          "professional",
+          "summary",
+          "ai",
+          "ml",
+          "engineer",
+          "specializing",
+          "in",
+          "generative",
+          "ai",
+          "large",
+          "language",
+          "models"
+        ]
       },
       {
-        "id": "experience-2-0",
-        "text": "industry training at vivartan technologies bengaluru jun 2023 sept 2024 hands on training on embedded systems iot and ai focusing on device programming and cloud integration completed 5 major projects addressing real world problems using embedded systems and ai co founder cybersecurity club cyberspace jun 2023 sept 2024 led industry workshops for over 1 000 participants focusing on security and white hat hacking developed leadership and team collaboration skills through event organization internship at bsnl technical intern jun 2023 jul 2023 collaborated with engineering and compliance teams to implement process improvements automating network diagnostics using scripts to reduce troubleshooting time by 30",
-        "section": "experience",
-        "source": "resume"
+        "id": "projects-1-360",
+        "text": "teams assigns data sources and tools and orchestrates sequential workflows across ai agents implemented a query engine with schema validation parameterized queries read only database access and execution limits to deliver answers backed by traceable query evidence integrated neon postgresql remote mcp tools and typed http apis built an on prem mongodb adapter and enforced human approval for external writes insuranceiq ai insurance platform mar 2026 jun 2026 developed insuranceiq with qwen ocr for ai document extraction integrating onboarding underwriting policy lifecycle claims and finance using react typescript node js and postgresql delivered takaful fund allocation ifrs 17 workflows and role based access for customer broker agent and service partner portals deployed through ci cd with 153 automated tests and responsive english arabic desktop mobile interfaces",
+        "section": "projects",
+        "source": "resume",
+        "start": 484,
+        "end": 1358,
+        "keywords": [
+          "teams",
+          "assigns",
+          "data",
+          "sources",
+          "and",
+          "tools",
+          "and",
+          "orchestrates",
+          "sequential",
+          "workflows",
+          "across",
+          "ai"
+        ]
       },
       {
-        "id": "education-3-0",
-        "text": "manipal institute of technology bengaluru bachelor of technology b tech in electronics and communication minor artificial intelligence and computer vision oct 2021 aug 2025 cgpa 68 percent holy cross school chinmaya cbse science with physics chemistry mathematics and computer science 86 5 percent jun 2017 jul 2021 interests volunteer contributor at dohelp foundation and vso assisting individuals in bpl lead vocalist in the mit band winner of high school volleyball and music competitions",
+        "id": "education-2-0",
+        "text": "manipal institute of technology bengaluru oct 2021 aug 2025 b tech in electronics and communication minor in artificial intelligence and computer vision",
         "section": "education",
-        "source": "resume"
+        "source": "resume",
+        "start": 3514,
+        "end": 3666,
+        "keywords": [
+          "manipal",
+          "institute",
+          "of",
+          "technology",
+          "bengaluru",
+          "oct",
+          "2021",
+          "aug",
+          "2025",
+          "b",
+          "tech",
+          "in"
+        ]
+      },
+      {
+        "id": "summary-3-0",
+        "text": "linkedin export",
+        "section": "summary",
+        "source": "linkedin",
+        "start": 3671,
+        "end": 3686,
+        "keywords": [
+          "linkedin",
+          "export"
+        ]
+      },
+      {
+        "id": "experience-4-0",
+        "text": "hyperloop ai senior ai engineer 2022 to present atlascloud senior ml engineer 2019 to 2022",
+        "section": "experience",
+        "source": "linkedin",
+        "start": 3686,
+        "end": 3776,
+        "keywords": [
+          "hyperloop",
+          "ai",
+          "senior",
+          "ai",
+          "engineer",
+          "2022",
+          "to",
+          "present",
+          "atlascloud",
+          "senior",
+          "ml",
+          "engineer"
+        ]
+      },
+      {
+        "id": "projects-5-0",
+        "text": "project helix atlasgraph autoeval",
+        "section": "projects",
+        "source": "linkedin",
+        "start": 3784,
+        "end": 3817,
+        "keywords": [
+          "project",
+          "helix",
+          "atlasgraph",
+          "autoeval"
+        ]
+      },
+      {
+        "id": "education-6-0",
+        "text": "carnegie mellon university ms machine learning",
+        "section": "education",
+        "source": "linkedin",
+        "start": 3819,
+        "end": 3865,
+        "keywords": [
+          "carnegie",
+          "mellon",
+          "university",
+          "ms",
+          "machine",
+          "learning"
+        ]
       }
     ]
   },
