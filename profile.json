@@ -16,9 +16,14 @@
       "Agentic AI",
       "RAG",
       "LangGraph",
+      "LangChain",
+      "MCP",
       "LoRA fine-tuning",
       "Python",
       "FastAPI",
+      "PostgreSQL",
+      "PyTorch",
+      "vLLM",
       "MLOps"
     ],
     "topProjects": [
@@ -35,6 +40,11 @@
     ],
     "timeline": [
       {
+        "label": "Accure Inc.",
+        "detail": "AI/ML Engineer; remote from Bengaluru, India",
+        "year": "May 2025-Present"
+      },
+      {
         "label": "Vivartan Technologies",
         "detail": "Industry Trainee (Embedded Systems, IoT, AI)",
         "year": "2023-2024"
@@ -49,6 +59,7 @@
         "detail": "Technical Intern",
         "year": "2023"
       }
-    ]
+    ],
+    "yearsExperience": 1
   }
 }

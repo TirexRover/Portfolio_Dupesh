@@ -15,7 +15,7 @@ export function ContextPanel({ metadata }: Props) {
   }
 
   return (
-    <aside className="flex h-full flex-col gap-3 sm:gap-4">
+    <aside className="flex h-full flex-col gap-3 sm:gap-4 lg:min-h-0">
       <ContextCard title="Skills cloud">
         <div className="flex flex-wrap gap-1.5 text-[11px] sm:gap-2 sm:text-xs">
           {metadata.stats.topSkills.map((skill: string) => (
@@ -29,10 +29,10 @@ export function ContextPanel({ metadata }: Props) {
         </div>
       </ContextCard>
 
-      <ContextCard title="Top projects">
+      <ContextCard title="Top projects" className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div
           aria-label="Top projects"
-          className="max-h-52 space-y-2.5 overflow-y-auto overscroll-contain pr-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 sm:space-y-3 sm:text-sm"
+          className="max-h-52 space-y-2.5 overflow-y-auto overscroll-contain pr-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 sm:space-y-3 sm:text-sm lg:max-h-none lg:min-h-0 lg:flex-1"
           tabIndex={0}
         >
           {metadata.stats.topProjects.map((project: ProjectStat) => (
@@ -56,11 +56,12 @@ export function ContextPanel({ metadata }: Props) {
 type CardProps = {
   title: string;
   children: React.ReactNode;
+  className?: string;
 };
 
-function ContextCard({ title, children }: CardProps) {
+function ContextCard({ title, children, className = '' }: CardProps) {
   return (
-    <section className="glass-panel border border-white/60 bg-white/70 p-4 text-slate-900 shadow-xl sm:p-5 dark:border-slate-600/50 dark:bg-slate-800/60 dark:text-slate-100">
+    <section className={`glass-panel border border-white/60 bg-white/70 p-4 text-slate-900 shadow-xl sm:p-5 dark:border-slate-600/50 dark:bg-slate-800/60 dark:text-slate-100 ${className}`}>
       <div className="mb-2.5 flex items-center justify-between sm:mb-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-600 sm:text-xs dark:text-slate-300">
           {title}

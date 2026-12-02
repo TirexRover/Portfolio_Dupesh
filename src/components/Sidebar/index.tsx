@@ -9,7 +9,7 @@ type Props = {
 
 export function Sidebar({ metadata }: Props) {
   return (
-    <aside className="flex h-full flex-col gap-4">
+    <aside className="flex h-full min-h-0 flex-col gap-4">
       <ProfileCard metadata={metadata?.candidate} />
       <SignalPanel stats={metadata?.stats} />
       <TimelineCard stats={metadata?.stats} />

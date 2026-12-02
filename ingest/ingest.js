@@ -208,7 +208,7 @@ function buildMetadata(profile, chunks) {
     candidate: profile.candidate,
     llmContext: profile.llmContext,
     stats: {
-      yearsExperience,
+      yearsExperience: profile.stats?.yearsExperience ?? yearsExperience,
       topSkills: profile.stats?.topSkills ?? [],
       topProjects: profile.stats?.topProjects ?? [],
       timeline: profile.stats?.timeline ?? []
