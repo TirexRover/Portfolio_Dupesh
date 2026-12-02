@@ -16,11 +16,11 @@ export function SignalPanel({ stats }: Props) {
         </p>
         <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-300">Building AI systems end-to-end</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 text-xs sm:gap-3 sm:text-sm lg:min-h-0 lg:flex-1 lg:content-start lg:overflow-y-auto">
+      <div className="thin-scrollbar grid grid-cols-2 items-start gap-2 overflow-y-auto text-xs sm:gap-3 sm:text-sm lg:min-h-0 lg:flex-1 lg:content-start">
         {stats.topSkills.map((skill: string) => (
           <div
             key={skill}
-            className="rounded-xl border border-white/60 bg-white/70 px-2.5 py-2 text-center text-slate-800 shadow-sm sm:rounded-2xl sm:px-3 dark:border-slate-600/50 dark:bg-slate-700/60 dark:text-slate-100 backdrop-blur-sm"
+            className="flex min-h-11 items-center justify-center rounded-xl border border-white/60 bg-white/70 px-2.5 py-1 text-center text-slate-800 shadow-sm sm:rounded-2xl sm:px-3 dark:border-slate-600/50 dark:bg-slate-700/60 dark:text-slate-100 backdrop-blur-sm"
           >
             <span className="line-clamp-2">{skill}</span>
           </div>

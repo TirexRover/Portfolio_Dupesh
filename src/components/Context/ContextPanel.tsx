@@ -32,7 +32,7 @@ export function ContextPanel({ metadata }: Props) {
       <ContextCard title="Top projects" className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div
           aria-label="Top projects"
-          className="max-h-52 space-y-2.5 overflow-y-auto overscroll-contain pr-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 sm:space-y-3 sm:text-sm lg:max-h-none lg:min-h-0 lg:flex-1"
+          className="thin-scrollbar max-h-52 space-y-2.5 overflow-y-auto overscroll-contain pr-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 sm:space-y-3 sm:text-sm lg:max-h-none lg:min-h-0 lg:flex-1"
           tabIndex={0}
         >
           {metadata.stats.topProjects.map((project: ProjectStat) => (

@@ -38,6 +38,26 @@
           "name": "InsuranceIQ",
           "summary": "AI insurance platform spanning onboarding, underwriting, policies, claims and finance, with Qwen OCR and English/Arabic portals.",
           "impact": "153 automated tests; IFRS 17 and Takaful workflows"
+        },
+        {
+          "name": "Improving Fine-tuned Model using RAG",
+          "summary": "Improved a fine-tuned model with retrieval-augmented generation and multiple knowledge bases.",
+          "impact": "+20% accuracy on technical queries"
+        },
+        {
+          "name": "Customer Survival Analysis",
+          "summary": "Used predictive analysis to estimate customer lifetime value and churn, addressing class imbalance.",
+          "impact": "ROC-AUC 0.85"
+        },
+        {
+          "name": "E-Commerce Website Automation",
+          "summary": "Automated shopping cart, payment and checkout tests with Selenium, AI-assisted test generation and SQL validation.",
+          "impact": "20% reduction in testing time"
+        },
+        {
+          "name": "Data Visualization Dashboard",
+          "summary": "Built interactive Python dashboards with Plotly, Dash and Pandas for statistical data exploration.",
+          "impact": "Explored datasets up to 10 MB"
         }
       ],
       "timeline": [
@@ -63,7 +83,7 @@
         }
       ]
     },
-    "generatedAt": "2026-12-02T13:42:20.333Z"
+    "generatedAt": "2026-12-02T13:49:16.146Z"
   },
   "seeds": {
     "prompts": [
@@ -106,7 +126,7 @@
         "content": "AI insurance platform spanning onboarding, underwriting, policies, claims and finance, with Qwen OCR and English/Arabic portals. Impact: 153 automated tests; IFRS 17 and Takaful workflows."
       }
     ],
-    "generatedAt": "2026-12-02T13:42:20.333Z",
+    "generatedAt": "2026-12-02T13:49:16.146Z",
     "source": "fallback"
   },
   "chunks": {

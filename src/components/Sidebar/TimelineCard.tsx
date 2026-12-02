@@ -13,7 +13,7 @@ export function TimelineCard({ stats }: Props) {
         <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-600 sm:text-xs dark:text-slate-300">Timeline</p>
         <span className="h-0.5 w-8 rounded-full bg-gradient-to-r from-primary-400 to-primary-600 sm:h-1 sm:w-10" />
       </div>
-      <ol className="relative space-y-2.5 overflow-y-auto border-l border-white/60 pl-3 text-xs sm:space-y-3 sm:pl-4 dark:border-slate-600/50 lg:min-h-0 lg:flex-1">
+      <ol className="thin-scrollbar relative space-y-2.5 overflow-y-auto border-l border-white/60 pl-3 text-xs sm:space-y-3 sm:pl-4 dark:border-slate-600/50 lg:min-h-0 lg:flex-1">
         {stats.timeline.map((entry) => (
           <li key={entry.label} className="pl-2.5 sm:pl-3">
             <span className="absolute -left-1.5 mt-0.5 h-2.5 w-2.5 rounded-full bg-primary-500 sm:h-3 sm:w-3" />
